@@ -1,4 +1,4 @@
-// Gate server: Express + node:sqlite.   npm start   (or ./start.sh for HTTPS)
+// Gate server: Express + better-sqlite3.   npm start   (or ./start.sh for HTTPS)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,7 +45,7 @@ const admin = (req, res, next) => who(req, res, () => (req.user.role === 'admin'
 // ------------------------------------------------------------------ scan logic (single place where an entry decision is made)
 const tinfo = (t) => ({ serial: t.serial, tier: t.tier, price: t.price });
 const log = (ts, serial, result, scanner, source, note = '', cid = null) =>
-  db.prepare('INSERT INTO scans(ts,received_at,serial,result,scanner,source,note,cid) VALUES(?,?,?,?,?,?,?,?)').run(ts, core.nowIso(), serial, result, scanner, source, note, cid);
+  db.prepare('INSERT INTO scans(ts,received_at,serial,result,scanner,source,note,cid) VALUES(?,?,?,?,?,?,?,?)').run(ts, core.nowIso(), serial ?? null, result, scanner, source, note ?? '', cid ?? null);
 
 /** result: ok | used | invalid | void | unsold | early | valid */
 export function process_({ payload, serial, scanner, ts, source = 'online', admit = true, cid = null }) {
@@ -219,7 +219,8 @@ app.use('/api', (req, res) => res.status(404).json({ detail: 'not found' }));
 // ------------------------------------------------------------------ start
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) console.warn('dist/ missing - run `npm run build` first (./start.sh does it).');
-  const useHttp = !!(process.env.HTTP || process.env.RENDER), port = +process.env.PORT || (useHttp ? 8000 : 8443);
+  const useHttp = ['1', 'true', 'yes'].includes(String(process.env.HTTP || '').toLowerCase()) || !!process.env.RENDER;
+  const port = +process.env.PORT || (useHttp ? 8000 : 8443), host = process.env.HOST || '0.0.0.0';
   const ip = Object.values(os.networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address || 'localhost';
   let server;
   if (useHttp) server = http.createServer(app);
@@ -233,8 +234,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     server = https.createServer({ key: fs.readFileSync(kf), cert: fs.readFileSync(cf) }, app);
   }
-  server.listen(port, '0.0.0.0', () => {
-    const proto = useHttp ? 'http' : 'https';
-    console.log(`\n  Scanner (open on phones):  ${proto}://${ip}:${port}/\n  Admin dashboard:           ${proto}://${ip}:${port}/admin\n  PINs are in config.json. Phones: accept the certificate warning once.\n`);
+  server.listen(port, host, () => {
+    const proto = useHttp ? 'http' : 'https', shownHost = host === '0.0.0.0' ? ip : host;
+    console.log(`\n  Scanner (open on phones):  ${proto}://${shownHost}:${port}/\n  Admin dashboard:           ${proto}://${shownHost}:${port}/admin\n  PINs are in config.json. Phones: accept the certificate warning once.\n`);
   });
 }

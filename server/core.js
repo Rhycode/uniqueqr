@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'better-sqlite3';
 
 export const ROOT = process.env.TICKET_HOME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CONFIG_PATH = path.join(ROOT, 'config.json');
@@ -75,7 +75,7 @@ let _db;
 export function db() {
   if (_db) return _db;
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  _db = new DatabaseSync(DB_PATH);
+  _db = new Database(DB_PATH);
   _db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=30000;');
   _db.exec(SCHEMA);
   return _db;
