@@ -35,6 +35,8 @@ export function saveConfig(cfg) {
 export function loadConfig() {
   let cfg = fs.existsSync(CONFIG_PATH) ? JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) : structuredClone(DEFAULT_CONFIG);
   let changed = !fs.existsSync(CONFIG_PATH);
+  if (process.env.SECRET_KEY && cfg.secret_key !== process.env.SECRET_KEY) { cfg.secret_key = process.env.SECRET_KEY; changed = true; }
+  if (process.env.ADMIN_PIN && cfg.admin_pin !== process.env.ADMIN_PIN) { cfg.admin_pin = String(process.env.ADMIN_PIN).trim(); changed = true; }
   if (!cfg.secret_key) { cfg.secret_key = crypto.randomBytes(32).toString('hex'); changed = true; }   // never printed
   if (!cfg.admin_pin) { cfg.admin_pin = Array.from({ length: 6 }, () => crypto.randomInt(10)).join(''); changed = true; }
   if (!cfg.staff || !Object.keys(cfg.staff).length) { cfg.staff = { 'Gate 1': '1111', 'Gate 2': '2222', 'Gate 3': '3333' }; changed = true; }

@@ -213,7 +213,7 @@ app.use('/api', (req, res) => res.status(404).json({ detail: 'not found' }));
 // ------------------------------------------------------------------ start
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) console.warn('dist/ missing - run `npm run build` first (./start.sh does it).');
-  const useHttp = !!process.env.HTTP, port = +process.env.PORT || (useHttp ? 8000 : 8443);
+  const useHttp = !!(process.env.HTTP || process.env.RENDER), port = +process.env.PORT || (useHttp ? 8000 : 8443);
   const ip = Object.values(os.networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address || 'localhost';
   let server;
   if (useHttp) server = http.createServer(app);
