@@ -172,6 +172,12 @@ app.post('/api/admin/generate', admin, A(async (req, res) => {
   const d = r.dir && path.basename(r.dir);
   res.json({ ...r, dir: d, urls: r.files.map((f) => `/api/admin/download/${d}/${f}`), zip: d ? `/api/admin/download-zip/${d}` : null });
 }));
+app.post('/api/admin/reset-tickets', admin, A((req, res) => {
+  db.exec('DELETE FROM scans; DELETE FROM tickets;');
+  fs.rmSync(path.join(core.ROOT, 'output'), { recursive: true, force: true });
+  fs.rmSync(path.join(core.ROOT, 'private', 'master.csv'), { force: true });
+  res.json({ ok: true });
+}));
 app.get('/api/admin/outputs', admin, (req, res) => {
   const base = path.join(core.ROOT, 'output'); if (!fs.existsSync(base)) return res.json([]);
   res.json(fs.readdirSync(base).sort().reverse().slice(0, 20).filter((d) => fs.statSync(path.join(base, d)).isDirectory())

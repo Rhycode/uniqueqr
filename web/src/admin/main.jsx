@@ -131,6 +131,10 @@ function Generate() {
     try { await save(); const r = await A('/api/admin/generate', { method: 'POST', body: { sample }, timeout: 120000 }); const n = Object.values(r.created || {}).reduce((a, b) => a + b, 0);
       say(sample ? 'Sample PDF ready' : n ? `Created ${n} new tickets` : 'Nothing new - already up to date'); reload(); } catch (e) { say('Error: ' + e.message); }
   };
+  const resetAll = async () => {
+    if (!confirm('Delete ALL generated tickets, scan logs, and PDFs so you can start fresh? This cannot be undone.')) return;
+    try { await A('/api/admin/reset-tickets', { method: 'POST' }); say('All tickets & logs deleted'); reload(); } catch (e) { say('Error: ' + e.message); }
+  };
   const lf = (k, label, step = 1) => <label className="block text-xs text-mute font-bold">{label}<input className="in block w-full mt-[5px] text-[15px] font-semibold" type="number" step={step} value={L[k] ?? ''} onChange={(e) => set('label', { ...L, [k]: +e.target.value })} /></label>;
   const localDt = (iso) => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return ''; const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   return (
@@ -161,7 +165,7 @@ function Generate() {
         </div>
         <div className="grid gap-4 content-start">
           <div className="panel"><h3>Run</h3><div className="grid gap-2.5">
-            <button className="btn gold block" onClick={() => run(false)}>Generate tickets &amp; PDFs</button><button className="btn block" onClick={() => run(true)}>10-ticket sample PDF (test print)</button><button className="btn block" onClick={() => save(true)}>Save settings only</button></div>
+            <button className="btn gold block" onClick={() => run(false)}>Generate tickets &amp; PDFs</button><button className="btn block" onClick={() => run(true)}>10-ticket sample PDF (test print)</button><button className="btn block" onClick={() => save(true)}>Save settings only</button><button className="btn red block" onClick={resetAll}>Delete all tickets &amp; reset</button></div>
             <div className="flex gap-3 p-3.5 rounded-[14px] mt-3.5 bg-[#2b1b08] border border-[#6b3d0a] text-[#ffd7a8] text-sm leading-normal"><span>⚠</span><span>Send the PDFs only. The master CSV (tokens) stays on your laptop in <b className="font-mono">private/</b>.</span></div></div>
           <div className="panel"><h3>Print-house files</h3>
             {outs.length ? outs.map((o) => (
